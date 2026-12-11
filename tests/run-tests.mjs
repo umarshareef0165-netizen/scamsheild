@@ -43,11 +43,11 @@ for (const m of dataset) {
   }
 }
 const dsAcc = Math.round(((dsTp + dsTn) / dataset.length) * 1000) / 10;
-console.log(`\nSeed dataset (60): TP ${dsTp} FN ${dsFn} TN ${dsTn} FP ${dsFp} — accuracy ${dsAcc}%`);
+console.log(`\nSeed dataset (${dataset.length}): TP ${dsTp} FN ${dsFn} TN ${dsTn} FP ${dsFp} — accuracy ${dsAcc}%`);
 for (const m of dsMisses) console.log(`  MISS  ${m}`);
 check("seed dataset accuracy >= 90%", dsAcc >= 90, `${dsAcc}%`);
-check("seed dataset scam recall >= 90%", dsTp / 30 >= 0.9, `${dsTp}/30`);
-check("seed dataset legit accuracy >= 90%", dsTn / 30 >= 0.9, `${dsTn}/30`);
+check("seed dataset scam recall >= 90%", dsTp / dataset.filter((m) => m.label === "scam").length >= 0.9, `${dsTp}/${dataset.filter((m) => m.label === "scam").length}`);
+check("seed dataset legit accuracy >= 90%", dsTn / dataset.filter((m) => m.label === "legit").length >= 0.9, `${dsTn}/${dataset.filter((m) => m.label === "legit").length}`);
 
 // ---------- Part A3: held-out test set (40) — report only, never tuned on ----------
 let tsTp = 0, tsFn = 0, tsTn = 0, tsFp = 0;
@@ -63,7 +63,7 @@ for (const m of testSet) {
   }
 }
 const tsAcc = Math.round(((tsTp + tsTn) / testSet.length) * 1000) / 10;
-console.log(`\nHeld-out test set (40): TP ${tsTp} FN ${tsFn} TN ${tsTn} FP ${tsFp} — accuracy ${tsAcc}%`);
+console.log(`\nHeld-out test set (${testSet.length}): TP ${tsTp} FN ${tsFn} TN ${tsTn} FP ${tsFp} — accuracy ${tsAcc}%`);
 for (const m of tsMisses) console.log(`  MISS  ${m}`);
 check("held-out test set accuracy >= 80%", tsAcc >= 80, `${tsAcc}%`);
 
