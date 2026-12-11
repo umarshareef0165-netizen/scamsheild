@@ -49,6 +49,15 @@ These are measurements on 102 hand-written messages — not a claim about
 real-world accuracy. The live `/api/evaluate` endpoint re-runs the held-out
 measurement so anyone can check it.
 
+**Calibration (Dec 11, 2026):** the verdict and risk score are always the
+deterministic engine's — the live model can never change them. The live
+Judge may only refine confidence ±10 around the deterministic value and
+never above the verdict band's cap (SCAM 95, SUSPICIOUS 82, SAFE 92); a
+model that disagrees with the band cannot move confidence at all. A bank
+warning that quotes scam vocabulary ("Never share your OTP…") scores SAFE
+when it carries no payment/link/prize demand — a disclaimer never rescues
+a real demand (CNIC / bank details / fee / link still flag SCAM).
+
 ## Adaption dataset
 
 `data/scam-dataset.json` — 31 hand-written Roman Urdu scam + 30 legit messages.
