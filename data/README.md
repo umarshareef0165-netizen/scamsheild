@@ -6,11 +6,15 @@ A hand-written seed dataset for the Adaption "Invent a Dataset" brief:
 **an instruction-tuning dataset for an underserved language/domain** —
 Roman Urdu scam vs. legit message detection.
 
-- `scam-dataset.json` — **60 messages: 30 scam + 30 legit**, hand-written
+- `scam-dataset.json` — **61 messages: 31 scam + 30 legit**, hand-written
   for this project (Roman Urdu, Urdu script, English, mixed). Fields:
   `id`, `text`, `label` (`scam` | `legit`), `language`, `category`.
-- `test-set.json` — **40 held-out messages: 20 scam + 20 legit**, written
-  separately and **never used to tune the deterministic patterns**.
+- `test-set.json` — **41 held-out messages: 21 scam + 20 legit**, written
+  separately and **never used to tune the deterministic patterns** —
+  except for one regression case (`t-s21`, a prize-lure + CNIC/bank-details
+  demand) added Dec 11, 2026 after a live check found it scoring only
+  SUSPICIOUS 36/100; the engine was re-calibrated the same day so it
+  scores SCAM. That one case is flagged here, not hidden.
   The `/evaluation` page runs the engine over this set and reports the
   measured confusion counts (TP / FP / TN / FN, accuracy, precision,
   recall) — computed, not claimed.
@@ -24,7 +28,7 @@ Roman Urdu scam vs. legit message detection.
    the 9 scam categories (`bank-otp`, `prize`, `job`, `loan`, `authority`,
    `delivery-fee`, `crypto`, `charity`, `recharge`) and legit categories.
 3. **Evaluate**: baseline (this seed's deterministic engine) vs. the
-   Adaption-improved data on the fixed 40-message held-out test set.
+   Adaption-improved data on the fixed 41-message held-out test set.
    Report the before/after numbers on the `/evaluation` page.
 4. **Wire in**: the improved dataset's patterns/weights feed the
    deterministic engine's lexicon (a data update, not a code rewrite).
@@ -47,6 +51,6 @@ Roman Urdu scam vs. legit message detection.
 - Labels are the **author's intent**, not a measured ground truth from
   real-world reports. A production detector would need verified
   real-world reports and a much larger, balanced corpus.
-- The baseline numbers on `/evaluation` are measured on 40 hand-written
+- The baseline numbers on `/evaluation` are measured on 41 hand-written
   messages — small, and reported as such. They are not a claim about
   real-world accuracy.
