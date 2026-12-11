@@ -116,7 +116,7 @@ export default function Home() {
         <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>
           HackOdisha 6.0 · Prune + Adaption tracks ·{" "}
           <a href="/evaluation" className="underline">
-            Evaluation (40-message test set)
+            Evaluation (41-message test set)
           </a>{" "}
           ·{" "}
           <a
@@ -157,6 +157,12 @@ export default function Home() {
             {text.length}/2000
           </span>
         </div>
+        {loading && (
+          <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>
+            6 agents check kar rahe hain — Normalizer → Pattern Hunter → Verifier →
+            Judge → Explainer → Safe-Reply Drafter…
+          </p>
+        )}
         {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
 
         <div className="mt-4">
@@ -212,11 +218,26 @@ export default function Home() {
               </span>
             </div>
             <div className="mt-3">
-              <div className="flex justify-between text-xs">
+              <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs">
                 <span>Confidence (heuristic): {result.confidence}%</span>
                 <span>Risk score: {result.riskScore}/100</span>
                 <span>Language: {result.language}</span>
               </div>
+              {result.mode === "live" && (
+                <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>
+                  {result.provider}
+                  {result.receipts.length > 0 &&
+                    ` · ${result.receipts.filter((r) => r.ok).length}/${result.receipts.length} live receipts`}
+                  {(() => {
+                    const costs = result.receipts
+                      .map((r) => r.costUsd)
+                      .filter((c): c is number => typeof c === "number");
+                    return costs.length > 0
+                      ? ` · total cost $${costs.reduce((a, b) => a + b, 0).toFixed(6)}`
+                      : " · cost not returned by gateway";
+                  })()}
+                </p>
+              )}
               <div className="mt-1 h-2 w-full rounded bg-white">
                 <div
                   className="h-2 rounded"
@@ -382,8 +403,10 @@ export default function Home() {
           demos, not real messages.
         </p>
         <p className="mt-2">
-          Built for HackOdisha 6.0 (Prune + Adaption tracks) by Umar Shareef. No model key
-          is set on this deployment, so it runs its deterministic engine and says so.
+          Built for HackOdisha 6.0 (Prune + Adaption tracks) by Umar Shareef. The
+          deterministic engine always produces the verdict and risk score; when a
+          model key is configured, live agents refine the explanation and the badge
+          shows LIVE — the verdict never changes between modes.
         </p>
       </footer>
     </main>
