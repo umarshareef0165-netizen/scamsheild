@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { analyzeMessage } from "@/lib/engine";
 import { loadTestSet } from "@/lib/dataset";
 
-// Runs the deterministic engine over the 40-message held-out test set
+// Runs the deterministic engine over the 41-message held-out test set
 // and reports the MEASURED confusion counts. No accuracy is claimed —
 // these numbers are computed here, on hand-written samples.
 export async function GET() {
