@@ -84,7 +84,8 @@ const PATTERNS: PatternRow[] = [
   ["\\bPIN\\b|\\bpin\\s+code\\b|password\\s+(bata|bhej|share|send)", "payment", 18, "Asks for PIN / password", "PIN ya password maang raha hai", true],
   ["\\bCVV\\b|card\\s+number|card\\s+ki\\s+details|expiry\\s+date", "payment", 16, "Asks for card details", "Card details maang raha hai", true],
   ["account\\s+number|account\\s+no\\.?|a/c\\s+no", "payment", 12, "Asks for account number", "Account number maang raha hai", true],
-  ["\\bcnic\\s+(number|no\\.?|bhej|bata|share|verify|send|chahiye)|cnic.{0,30}(bhej|bata|share|verify|chahiye)|id\\s+card\\s+number", "payment", 14, "Asks for CNIC", "CNIC maang raha hai", true],
+  ["\\bcnic\\s+(number|no\\.?|bhej|bata|share|verify|send|chahiye)|cnic.{0,30}(bhej|bata|share|verify|chahiye)|id\\s+card\\s+number", "payment", 20, "Asks for CNIC", "CNIC maang raha hai", true],
+  ["(bank|account)\\s+details", "payment", 16, "Asks for bank / account details", "Bank ya account details maang raha hai", true],
   ["paisa\\s+bhej(?!\\s*diye)|paisay\\s+bhej(?!\\s*diye)|paisa\\s*bhejo|paisay\\s*bhejo|paisa\\s*bhejain|send\\s+money|transfer\\s+(money|amount)", "payment", 16, "Asks you to send money", "Paisa bhejne ko keh raha hai"],
   ["processing\\s+fee|registration\\s+fee|training\\s+fee|advance\\s+(payment|fee|jama)|security\\s+deposit|fee\\s+jama\\s*(kar|karein|karo)", "payment", 16, "Demands an advance fee", "Advance fee maang raha hai"],
   ["easypaisa|jazzcash|bank\\s+transfer|wire\\s+transfer|western\\s+union|moneygram", "payment", 8, "Names a payment channel", "Payment channel ka naam"],
@@ -101,7 +102,7 @@ const PATTERNS: PatternRow[] = [
   ["download\\s+(the\\s+)?(app|apk|file)|apk\\s+download|install\\s+kar", "link", 10, "Asks to download a file/app", "File ya app download karne ko keh raha hai"],
   ["login\\s+(kar|karein|karo|here)|sign\\s+in\\s+to\\s+verify", "link", 8, "Login lure", "Login ka lalach"],
   // ---- PRIZE (you won something) ----
-  ["jeet\\s*(gaye|gaya|liya|chukay)|you\\s+(have\\s+)?won|you\\s+are\\s+a\\s+winner", "prize", 14, "Claims you won", "Jeetne ka dawa"],
+  ["jeet\\s*(gaye|gaya|liya|liye|li|chukay|chuke)|you\\s+(have\\s+)?won|you\\s+are\\s+a\\s+winner", "prize", 16, "Claims you won", "Jeetne ka dawa"],
   ["congratulations|mubarak\\s*(ho)?|badhai", "prize", 10, "Congratulations opener", "Mubarak wala shuru"],
   ["inaam|prize|lucky\\s+draw|lottery|bumper\\s+prize|cash\\s+prize", "prize", 12, "Prize / lottery lure", "Inaam ya lottery ka lalach"],
   ["iphone\\s+jeeto|car\\s+jeeti|bike\\s+jeeta|free\\s+(iphone|car|gift)", "prize", 14, "Free expensive gift lure", "Muft mehenga gift ka lalach"],
