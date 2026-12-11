@@ -25,7 +25,7 @@ Live demo: **https://scamsheild-umarshareef0165-7088s-projects.vercel.app**
 - **Sample messages** — hand-written realistic scam + legit messages, one tap to try.
 - **Verdict history** — saved in your browser (localStorage), nothing leaves your device.
 - **Evaluation page** (`/evaluation`) — runs the deterministic engine over a
-  40-message held-out test set and shows the measured confusion counts and misses.
+  41-message held-out test set and shows the measured confusion counts and misses.
 
 ## LLM wiring
 
@@ -42,20 +42,20 @@ Deterministic engine, measured on the hand-written sets in `data/`:
 
 | Set | Scam caught | Legit kept safe | Accuracy |
 | --- | --- | --- | --- |
-| Seed dataset (60: 30 scam + 30 legit) | 30/30 | 30/30 | 100% |
-| Held-out test set (40: 20 scam + 20 legit) | 20/20 | 20/20 | 100% |
+| Seed dataset (61: 31 scam + 30 legit) | 31/31 | 30/30 | 100% |
+| Held-out test set (41: 21 scam + 20 legit) | 21/21 | 20/20 | 100% |
 
-These are measurements on 100 hand-written messages — not a claim about
+These are measurements on 102 hand-written messages — not a claim about
 real-world accuracy. The live `/api/evaluate` endpoint re-runs the held-out
 measurement so anyone can check it.
 
 ## Adaption dataset
 
-`data/scam-dataset.json` — 30 hand-written Roman Urdu scam + 30 legit messages.
-`data/test-set.json` — 20 + 20 held-out messages, written separately and never
+`data/scam-dataset.json` — 31 hand-written Roman Urdu scam + 30 legit messages.
+`data/test-set.json` — 21 + 20 held-out messages, written separately and never
 used to tune the patterns. See `data/README.md` for the Invent-a-Dataset
 submission shape (seed → expand via Forge/Blueprint/Expand toward ~500–1,000 →
-evaluate baseline vs improved on the fixed 40-message set).
+evaluate baseline vs improved on the fixed 41-message set).
 
 ## Run it locally
 
