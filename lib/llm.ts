@@ -102,18 +102,35 @@ async function callPrune(prompt: string): Promise<LlmResult> {
       return { ok: false, receipt: { ...base, latencyMs, error: `Prune HTTP ${res.status}` } };
     }
     const json = (await res.json()) as {
-      choices?: { message?: { content?: string } }[];
+      choices?: { message?: { content?: string | { text?: string }[] } }[];
+      // Prune routes Gemini natively: the gateway may return the Gemini
+      // shape (candidates[0].content.parts[].text) instead of the OpenAI
+      // shape (choices[0].message.content). Read both.
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
       prune_metadata?: { receipt_id?: string; cost_usd?: number; shield?: string[]; [k: string]: unknown };
       usage?: { total_tokens?: number };
     };
-    const text = json.choices?.[0]?.message?.content;
+    const choiceContent = json.choices?.[0]?.message?.content;
+    const text =
+      (typeof choiceContent === "string"
+        ? choiceContent
+        : Array.isArray(choiceContent)
+          ? choiceContent.map((p) => p?.text || "").join("")
+          : "") ||
+      json.candidates?.[0]?.content?.parts?.map((p) => p?.text || "").join("") ||
+      "";
     const meta = json.prune_metadata;
     const receipt: LlmReceipt = {
       ...base,
       ok: true,
       latencyMs,
       receiptId: meta?.receipt_id,
-      costUsd: typeof meta?.cost_usd === "number" ? meta.cost_usd : null,
+      costUsd:
+        typeof meta?.cost_usd === "number"
+          ? meta.cost_usd
+          : typeof meta?.cost_with_prune_usd === "number"
+            ? meta.cost_with_prune_usd
+            : null,
       shieldFlags: Array.isArray(meta?.shield) ? (meta.shield as string[]) : undefined,
     };
     if (!text) return { ok: false, receipt: { ...receipt, ok: false, error: "Prune returned no text" } };
