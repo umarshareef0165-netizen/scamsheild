@@ -29,7 +29,7 @@ for (const s of SAMPLES) {
   check(`sample ${s.id} -> ${want}`, r.verdict === want, `got ${r.verdict} (score ${r.riskScore})`);
 }
 
-// ---------- Part A2: seed dataset (60) ----------
+// ---------- Part A2: seed dataset (61) ----------
 let dsTp = 0, dsFn = 0, dsTn = 0, dsFp = 0;
 const dsMisses = [];
 for (const m of dataset) {
@@ -49,7 +49,7 @@ check("seed dataset accuracy >= 90%", dsAcc >= 90, `${dsAcc}%`);
 check("seed dataset scam recall >= 90%", dsTp / dataset.filter((m) => m.label === "scam").length >= 0.9, `${dsTp}/${dataset.filter((m) => m.label === "scam").length}`);
 check("seed dataset legit accuracy >= 90%", dsTn / dataset.filter((m) => m.label === "legit").length >= 0.9, `${dsTn}/${dataset.filter((m) => m.label === "legit").length}`);
 
-// ---------- Part A3: held-out test set (40) — report only, never tuned on ----------
+// ---------- Part A3: held-out test set (41) — report only, never tuned on ----------
 let tsTp = 0, tsFn = 0, tsTn = 0, tsFp = 0;
 const tsMisses = [];
 for (const m of testSet) {
@@ -77,6 +77,17 @@ check("language: Urdu script detected", detectLanguage("آپ کا اکاؤنٹ �
   const noOverlap = r.highlights.every((h, i) => i === 0 || h.start >= r.highlights[i - 1].end);
   check("highlights within bounds, non-overlapping", okBounds && noOverlap, `${r.highlights.length} spans`);
   check("empty message is SAFE with score 0", analyzeMessage("").verdict === "SAFE" && analyzeMessage("").riskScore === 0);
+  // Dec 11 calibration: a bank warning that quotes scam vocabulary is a
+  // warning, not a scam — disclaimer + no payment/link/prize signal => SAFE.
+  {
+    const w = analyzeMessage("HBL Alert: Never share your OTP with anyone. Bank kabhi OTP nahi maangta. Agar kisi ne OTP manga to foran helpline par call karein.");
+    check("bank warning with disclaimer is SAFE", w.verdict === "SAFE", `got ${w.verdict} (${w.riskScore})`);
+  }
+  // ... and a disclaimer must NOT rescue a real demand.
+  {
+    const d = analyzeMessage("State Bank ki taraf se: apna CNIC number aur bank details abhi bhejein. Never share your OTP with anyone.");
+    check("disclaimer does not rescue a CNIC/bank-details demand", d.verdict === "SCAM", `got ${d.verdict} (${d.riskScore})`);
+  }
 }
 
 // ---------- Part B: LLM client with stubbed fetch ----------
