@@ -34,7 +34,7 @@ export default function Evaluation() {
         <h1 className="text-3xl font-bold">Evaluation — 41-message held-out test set</h1>
         <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
           Ye numbers measure kiye gaye hain — claim nahi kiye gaye. Deterministic engine ko
-          20 scam + 20 legit hand-written messages par chalaya gaya jo dataset tuning mein
+          21 scam + 20 legit hand-written messages par chalaya gaya jo dataset tuning mein
           use nahi hue.
         </p>
         <p className="mt-2 text-sm">
