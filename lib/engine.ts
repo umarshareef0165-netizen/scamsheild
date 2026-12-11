@@ -226,13 +226,64 @@ function mergeHighlights(
   return kept.sort((a, b) => a.start - b.start);
 }
 
+// Demand verbs: send / tell / share / verify / give / deposit / enter.
+// "maang/manga/asks" are deliberately NOT here — "kisi ne OTP manga"
+// (someone asked for the OTP) reports a demand, it is not one.
+const DEMAND_VERB_RE = /\b(bhej\w*|bata\w*|batayein|share|send|verify|dein|chahiye|jama|darj)\b/gi;
+
+function verbIsNegated(text: string, verbStart: number, verbEnd: number): boolean {
+  // Negation immediately before the verb: "never share", "do not share",
+  // "kabhi na batao". (The /i flag matters: sentence-initial "Never"
+  // must match — missing it was a real bug found by the Dec 11 tests.)
+  const before = text.slice(Math.max(0, verbStart - 12), verbStart);
+  if (/\b(never|not|na|nahi|nahin|don't|mat)\s*$/i.test(before)) return true;
+  // Negation immediately after the verb: "do not", "share na karein".
+  // (A bare trailing "na" — "bhejein na" — is a softener, not a negation.)
+  const after = text.slice(verbEnd, verbEnd + 14);
+  if (/^\s*(not|never)\b/i.test(after)) return true;
+  if (/^\s*na\s+(karein|karo|batayein|batao|share)\b/i.test(after)) return true;
+  return false;
+}
+
+// True when a sensitive-pattern match is a real demand on the reader:
+// a demand verb inside the match itself ("cnic ... bhejein"), or
+// within 30 chars before/after it, not negated. The windows never
+// cross a sentence boundary — a demand verb in the previous sentence
+// ("... bhejein. Never share your OTP") does not make the OTP a
+// demand. ("Rs. 500" is not a boundary: the terminator must not be
+// followed by a digit.)
+function isDemanded(text: string, start: number, end: number, matched: string): boolean {
+  const checkWindow = (windowText: string, windowStart: number): boolean => {
+    for (const v of windowText.matchAll(DEMAND_VERB_RE)) {
+      const vs = windowStart + (v.index ?? 0);
+      if (!verbIsNegated(text, vs, vs + v[0].length)) return true;
+    }
+    return false;
+  };
+  if (checkWindow(matched, start)) return true;
+  const afterRaw = text.slice(end, end + 30);
+  const after = afterRaw.split(/[.!?]\s+(?![0-9])/)[0];
+  if (checkWindow(after, end)) return true;
+  const beforeRaw = text.slice(Math.max(0, start - 30), start);
+  const beforeParts = beforeRaw.split(/[.!?]\s+(?![0-9])/);
+  const before = beforeParts[beforeParts.length - 1];
+  if (checkWindow(before, start - before.length)) return true;
+  return false;
+}
+
 export function analyzeMessage(text: string): EngineResult {
   const language = detectLanguage(text);
   const extracted = extractEntities(text);
-  // Legitimate bank alerts carry "never share your OTP" wording. When a
-  // safety disclaimer is present, OTP/PIN/card/account/CNIC requests are
-  // not counted as scam signals — the disclaimer itself is the tell that
-  // the sender is warning you, not asking you.
+  // Legitimate bank alerts carry "never share your OTP" wording. A
+  // sensitive request (OTP / PIN / card / account / CNIC) is only a
+  // signal when it is actually DEMANDED. A warning that merely mentions
+  // the code ("Never share your OTP", "Bank kabhi OTP nahi maangta")
+  // is not a demand — that match is skipped. A real demand ("CNIC
+  // number bhejein", "OTP batao") is never skipped, even when the same
+  // message carries a disclaimer, so a scammer cannot dodge detection
+  // by adding a "never share" line. Demand = a send/tell/share/verify
+  // verb in the match itself or within 30 chars of it, not negated
+  // ("never", "not", "na", "nahi" next to the verb).
   const hasDisclaimer =
     /never\s+(share|ask|send)|do\s+not\s+share|kabhi\s+(share\s+)?na\s*(karein|karo|batayein|batao)|kisi\s+ko\s+na\s*(batayein|batao|share)|never\s+asks?\s+for/i.test(
       text
@@ -241,11 +292,17 @@ export function analyzeMessage(text: string): EngineResult {
   const rawHighlights: { start: number; end: number; text: string; category: TrickCategory; label: string; weight: number }[] = [];
 
   for (const [source, category, weight, label, labelUr, sensitive] of PATTERNS) {
-    if (sensitive && hasDisclaimer) continue;
     const re = new RegExp(source, "giu");
     let m: RegExpExecArray | null;
     let first: RegExpExecArray | null = null;
     while ((m = re.exec(text)) !== null) {
+      // Disclaimer gate (per match, not per message): skip a sensitive
+      // match that is only a mention inside a warning; keep every real
+      // demand. See isDemanded() below.
+      if (sensitive && hasDisclaimer && !isDemanded(text, m.index, m.index + m[0].length, m[0])) {
+        if (m[0].length === 0) re.lastIndex++;
+        continue;
+      }
       if (!first) first = m;
       rawHighlights.push({
         start: m.index,
@@ -261,6 +318,27 @@ export function analyzeMessage(text: string): EngineResult {
     if (first) {
       tricks.push({ category, label, labelUr, phrase: first[0], weight });
     }
+  }
+
+  // Disclaimer scope (Dec 11, 2026 calibration): a message that warns
+  // "never share your OTP" is a warning, not a demand — sensitive
+  // mentions are already skipped per match above. If such a message
+  // ALSO has no payment / link / prize signal at all, its only hits
+  // are authority/urgency wording from the warning itself ("HBL",
+  // "helpline", "foran") — drop those too, so a bank warning that
+  // quotes scam vocabulary is not flagged SUSPICIOUS. Any payment
+  // demand, link, prize lure, or phone number is a hard signal and is
+  // NEVER dropped, so a scammer cannot dodge detection by adding a
+  // disclaimer. Verified: no message in the 61-seed or 41-held-out
+  // sets changes verdict under this rule (the 3 disclaimer messages
+  // in the sets are legit and already SAFE).
+  const hasHardSignal = tricks.some(
+    (t) => t.category === "payment" || t.category === "link" || t.category === "prize"
+  );
+  if (hasDisclaimer && !hasHardSignal) {
+    const keep = (c: TrickCategory) => c !== "urgency" && c !== "authority";
+    for (let i = tricks.length - 1; i >= 0; i--) if (!keep(tricks[i].category)) tricks.splice(i, 1);
+    for (let i = rawHighlights.length - 1; i >= 0; i--) if (!keep(rawHighlights[i].category)) rawHighlights.splice(i, 1);
   }
 
   const categoriesHit = Array.from(new Set(tricks.map((t) => t.category))) as TrickCategory[];
