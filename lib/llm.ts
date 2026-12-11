@@ -186,23 +186,42 @@ async function callGeminiDirect(prompt: string): Promise<LlmResult> {
   }
 }
 
-/** One agent call through whichever live route is configured, with one retry on transient failure. */
+/** One agent call through whichever live route is configured, with retries.
+ * Retry policy (Dec 11, 2026): the free-tier gateway rate-limits (429)
+ * under bulk load but recovers within minutes — a 4-minute quiet period
+ * restored live mode fully. So a 429 gets two extra retries with
+ * backoff (4s, 10s); any other failure gets one quick retry (1.2s).
+ * The chain stops if 30s have elapsed, so a slow call can never blow
+ * the route's 60s limit. Verdicts never depend on these calls — a
+ * failure just means the deterministic fallback for that agent. */
 export async function runLlmAgent(prompt: string): Promise<LlmResult> {
   const provider = llmProvider();
-  if (provider === "prune") {
-    const first = await callPrune(prompt);
-    if (first.ok) return first;
-    await new Promise((r) => setTimeout(r, 1200));
-    return callPrune(prompt);
+  const call =
+    provider === "prune"
+      ? callPrune
+      : provider === "gemini-direct"
+        ? callGeminiDirect
+        : null;
+  if (!call) {
+    return {
+      ok: false,
+      receipt: { provider: "none", model: "none", ok: false, latencyMs: 0, error: "No GEMINI_API_KEY or PRUNE_API_KEY configured" },
+    };
   }
-  if (provider === "gemini-direct") {
-    const first = await callGeminiDirect(prompt);
-    if (first.ok) return first;
-    await new Promise((r) => setTimeout(r, 1200));
-    return callGeminiDirect(prompt);
+  const started = Date.now();
+  const isRateLimit = (r: LlmResult) => (r.receipt.error || "").includes("429");
+  let last = await call(prompt);
+  if (last.ok) return last;
+  if (isRateLimit(last)) {
+    for (const waitMs of [4000, 10000]) {
+      if (Date.now() - started > 30000) break;
+      await new Promise((r) => setTimeout(r, waitMs));
+      last = await call(prompt);
+      if (last.ok) return last;
+      if (!isRateLimit(last)) break;
+    }
+    return last;
   }
-  return {
-    ok: false,
-    receipt: { provider: "none", model: "none", ok: false, latencyMs: 0, error: "No GEMINI_API_KEY or PRUNE_API_KEY configured" },
-  };
+  await new Promise((r) => setTimeout(r, 1200));
+  return call(prompt);
 }
