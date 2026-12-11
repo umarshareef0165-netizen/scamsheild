@@ -54,3 +54,10 @@ Roman Urdu scam vs. legit message detection.
 - The baseline numbers on `/evaluation` are measured on 41 hand-written
   messages — small, and reported as such. They are not a claim about
   real-world accuracy.
+- **Disclaimer scope (Dec 11, 2026):** a message that warns "never share
+  your OTP" and carries no payment/link/prize demand scores SAFE — the
+  engine drops authority/urgency hits from the warning's own wording.
+  Any payment demand, link, prize lure, or phone number is a hard
+  signal and is never dropped, so a disclaimer cannot rescue a real
+  scam demand. No message in the 61-seed or 41-held-out sets changes
+  verdict under this rule.
