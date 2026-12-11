@@ -163,7 +163,7 @@ export async function runPipeline(text: string): Promise<PipelineResult> {
   // Agents 4–6 — live model when configured (parallel), deterministic otherwise.
   if (provider !== "none") {
     const trickList = core.tricks.map((t) => `- ${t.label} ("${t.phrase}")`).join("\n") || "- none";
-    const judgePrompt = `You are a scam-detection judge. Message: """${text}"""\nDetected tricks:\n${trickList}\nDeterministic risk score: ${core.riskScore}/100, verdict band: ${core.verdict} (SCAM >= 45, SUSPICIOUS 25-44, SAFE < 25).\nReply with JSON only: {"agree": true|false, "confidence": <0-100>, "reason": "<one short sentence>"}. "agree" is false only if the verdict band is clearly wrong.`;
+    const judgePrompt = `You are a scam-detection judge. Message: """${text}"""\nDetected tricks:\n${trickList}\nDeterministic risk score: ${core.riskScore}/100, verdict band: ${core.verdict} (SCAM >= 45, SUSPICIOUS 25-44, SAFE < 25).\nReply with JSON only: {"agree": true|false, "confidence": <0-100>, "reason": "<one short sentence>"}. "agree" is false only if the verdict band is clearly wrong. Keep your confidence modest for borderline cases — a SUSPICIOUS verdict is never above 82, a SAFE verdict never above 92.`;
     const explainerPrompt = `You are explaining a scam check to an ordinary person in Pakistan. Message: """${text}"""\nDetected tricks:\n${trickList}\nRisk score: ${core.riskScore}/100, verdict: ${core.verdict}.\nReply with JSON only: {"ur": "<2-3 short sentences in Roman Urdu, plain words>", "en": "<2-3 short sentences in simple English>"}. Do not invent facts beyond the tricks listed. End with the advice: never share OTP/PIN, verify via the official app.`;
     const replyPrompt = `Draft ONE short safe reply the user can send back to the sender of this message. Message: """${text}"""\nDetected language: ${core.language}. Verdict: ${core.verdict}.\nReply with JSON only: {"reply": "<the reply, in the message's language — Roman Urdu if the message is Roman Urdu, else English>", "lang": "<Roman Urdu or English>"}. The reply must: politely stall, say they will verify via the official app/helpline, and state they never share OTP/PIN/password. No new claims.`;
 
@@ -179,10 +179,22 @@ export async function runPipeline(text: string): Promise<PipelineResult> {
       receipts.push(judgeRes.receipt);
       const agree = judgeRes.data.agree;
       const conf = judgeRes.data.confidence;
-      if (agree === false) judgeDisagreement = true;
-      if (typeof conf === "number" && conf >= 0 && conf <= 100) {
-        // Model may only refine confidence within the deterministic band.
-        confidence = Math.round(Math.min(95, Math.max(40, conf)));
+      // Confidence calibration (Dec 11, 2026): the deterministic engine's
+      // confidence caps per band are SCAM 95, SUSPICIOUS 82, SAFE 92
+      // (same numbers as engine.ts). The live model may only refine
+      // confidence a little (±10 around the deterministic value) and
+      // never above its band's cap — so a borderline SUSPICIOUS verdict
+      // can never display 95% confidence. A model that disagrees with
+      // the band cannot move confidence at all; the deterministic value
+      // is kept and the disagreement is flagged. The verdict and risk
+      // score are deterministic in every mode.
+      const bandCap = core.verdict === "SCAM" ? 95 : core.verdict === "SUSPICIOUS" ? 82 : 92;
+      if (agree === false) {
+        judgeDisagreement = true;
+      } else if (typeof conf === "number" && conf >= 0 && conf <= 100) {
+        const lo = Math.max(40, core.confidence - 10);
+        const hi = Math.min(bandCap, core.confidence + 10);
+        confidence = Math.round(Math.min(hi, Math.max(lo, conf)));
       }
       traces.push({
         name: "Judge",
