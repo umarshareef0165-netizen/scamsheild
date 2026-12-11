@@ -31,7 +31,7 @@ export default function Evaluation() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
       <header className="mb-6">
-        <h1 className="text-3xl font-bold">Evaluation — 40-message held-out test set</h1>
+        <h1 className="text-3xl font-bold">Evaluation — 41-message held-out test set</h1>
         <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
           Ye numbers measure kiye gaye hain — claim nahi kiye gaye. Deterministic engine ko
           20 scam + 20 legit hand-written messages par chalaya gaya jo dataset tuning mein
@@ -105,7 +105,7 @@ export default function Evaluation() {
           <div className="rounded-lg border bg-white p-4" style={{ borderColor: "var(--border)" }}>
             <h2 className="text-sm font-semibold">Adaption before / after</h2>
             <p className="mt-2 text-sm">
-              <strong>Baseline (this page):</strong> deterministic engine, seed dataset of 60
+              <strong>Baseline (this page):</strong> deterministic engine, seed dataset of 61
               hand-written messages.
             </p>
             <p className="mt-2 text-sm">
@@ -114,13 +114,15 @@ export default function Evaluation() {
             <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>
               Once the Adaption account is connected, the seed is expanded with Invent a
               Dataset / Adaptive Data, the improved data is evaluated on this same fixed
-              40-message set, and both numbers appear here side by side.
+              41-message set, and both numbers appear here side by side.
             </p>
           </div>
 
           <p className="text-xs" style={{ color: "var(--muted)" }}>
-            Honest limit: 40 hand-written messages is a small test set. These numbers
+            Honest limit: 41 hand-written messages is a small test set. These numbers
             describe the demo corpus only — they are not a claim about real-world accuracy.
+            One held-out case (t-s21) is a regression case added Dec 11, 2026 after a live
+            calibration fix.
           </p>
         </section>
       )}
