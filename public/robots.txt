@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://scamsheild-umarshareef0165-7088s-projects.vercel.app/sitemap.xml
